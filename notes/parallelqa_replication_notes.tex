@@ -85,31 +85,52 @@
 \begin{itemize}
 \item 73 number answers, right if within 10\%
 \item 40 name answers, mostly a pick between 2
+\item Every fact is meant to be in the first paragraph of a Wikipedia page
+\item The paper reports \textbf{89.38\%} with GPT, run 3 times
 \end{itemize}
 
 \newpage
 %================================================ 2
-\pagetitle{What we ran}
-
-\begin{itemize}
-\item Their code, same commit (\texttt{a00c9d3}), same 113 questions, same prompts and scoring
-\item \textbf{Model: gpt-4o.} Theirs (gpt-4-1106-preview) is retired, so are gpt-4 and gpt-4-turbo
-\item \textbf{Python 3.12.} 3.13 can't install the old numpy their libraries need
-\end{itemize}
-{\large Closest replication possible today, not exact. The model and Wikipedia text have both changed since 2023.}
-
-\vspace{0.6cm}
-\pagetitle{Roadblocks, in order}
+\pagetitle{What we set out to check}
 
 \begin{enumerate}
-\item \textbf{Crash before question 1.} Bug in their \texttt{tools.py} \then FIX0
-\item \textbf{Model not found.} Retired \then gpt-4o
-\item \textbf{Libraries won't install.} Python 3.13 too new \then 3.12
-\item \textbf{Wikipedia blocked (403).} No User-Agent, search came back empty \then FIX1
-\item \textbf{Run froze forever.} One tool error and join waits forever \then FIX2
-\item \textbf{Good formulas rejected.} Parser too strict \then FIX3, optional
+\item Can their code still be rerun today, and does it get close to 89.38\%?
+\item When a question fails, can we see from the logs \textbf{which part} failed?
+\item Does a right answer actually mean the tools worked?
 \end{enumerate}
-\gray{Every fix is marked PATCH in the code. None change their prompts, planner, tools or scoring.}
+
+
+\vspace{0.4cm}
+\pagetitle{How we reran it}
+
+{\large We could not rerun it exactly. Three things can't be matched anymore:}
+
+\begin{center}
+\begin{tabular}{p{3.2cm}p{5.6cm}p{5.6cm}}
+ & \textbf{paper} & \textbf{us}\\[4pt]
+\textbf{Model} & gpt-4-1106-preview & \textbf{gpt-4o} \gray{(theirs, gpt-4 and gpt-4-turbo are all retired)}\\[6pt]
+\textbf{Wikipedia} & 2023 page text & today's page text\\[6pt]
+\textbf{Python} & their pinned versions & \textbf{3.12} \gray{(3.13 can't install the old numpy)}\\
+\end{tabular}
+\end{center}
+
+{\large Everything else is theirs: same repo and commit (\texttt{a00c9d3}), same 113 questions, same prompts, same math tool, same scoring.}
+
+\vspace{0.5cm}
+\pagetitle{What broke, and what we did}
+
+{\large Their code would not run as shipped. In the order we hit them:}
+
+\begin{enumerate}[itemsep=7pt]
+\item \textbf{Crashed before question 1.} \texttt{tools.py} passes a setting that doesn't exist and leaves out one that's required. \then \textbf{FIX0}
+\item \textbf{Model not found.} 404, retired. \then switched to gpt-4o
+\item \textbf{Libraries wouldn't install} on Python 3.13. \then Python 3.12 + versions that still install
+\item \textbf{Wikipedia returned 403.} Their search sends no User-Agent. The code doesn't report it, so math just got an empty context. \then \textbf{FIX1}
+\item \textbf{Run froze forever.} One tool error and join waits forever. \then \textbf{FIX2}
+\item \textbf{Good formulas rejected.} Parser only accepts a reply that \emph{starts} with \bt. \then \textbf{FIX3}, optional, so we can run both ways
+\end{enumerate}
+
+\gray{Every fix is marked PATCH in the code. None change their prompts, planner, tools or scoring. With fixes 0 to 2 the run is as close to theirs as possible today. Fix 3 is only for the comparison.}
 
 \newpage
 %================================================ 3
@@ -137,7 +158,23 @@
 \vspace{8pt}
 {\Large Nothing in the reasoning failed. \textbf{A formatting rule did.}}
 
-{\large The paper would count this as ``executor'', the same bucket as reading the wrong number. With the loose parser, the same question comes out right.}
+{\large The paper would count this as ``executor'', the same bucket as reading the wrong number.}
+
+\vspace{0.5cm}
+{\large\bfseries The rule that did it}
+
+\begin{center}
+\texttt{re.search(r"\textasciicircum\textasciigrave\textasciigrave\textasciigrave text(.*?)\textasciigrave\textasciigrave\textasciigrave", llm\_output)}
+\end{center}
+\gray{The \texttt{\textasciicircum} means ``at the very start''. One extra sentence before the formula and the whole reply is thrown away. From \texttt{src/chains/llm\_math\_chain.py}.}
+
+\vspace{0.3cm}
+{\large\bfseries Same question, loose parser}
+
+\begin{itemize}
+\item Puerto Rico: 8,740 $\times$ 1.2 = \textbf{10,488} \yes
+\item Join compares, answers ``Mariana Trench'' \yes\ scored right
+\end{itemize}
 
 \newpage
 %================================================ 4
@@ -170,7 +207,14 @@ right answers, no math finished & \textcolor{bad}{\textbf{46 of 84}} & 1 of 97\\
 \item One regex costs \textbf{13 questions (11.5 points)}
 \item Every math failure is the same error: \texttt{unknown format}
 \item With their parser, the score is still 74\% when 86\% of math calls fail
+\item Even with the loose parser, 12\% fail: the reply had no \bt\ block at all
 \end{itemize}
+
+{\large\bfseries The 16 wrong answers (loose parser)}
+
+9 wrong numbers, 4 wrong names, 2 refusals (``Insufficient data''), 1 blank.
+
+\gray{Q19, 21, 32, 42, 49, 70, 72, 101, 111 \textbar\ Q28, 53, 62, 91 \textbar\ Q52, 83 \textbar\ Q112}
 
 \newpage
 %================================================ 5
@@ -204,6 +248,13 @@ The Pacific is the largest ocean. The model's reading is arguably right, and it'
 \textbf{\large Memory instead of search}
 
 Before the Wikipedia fix, search returned nothing. Same question, two runs: one said ``let's assume\dots approximately 10,994 meters'', the other said ``I cannot calculate''. Same model, same empty input.
+
+\vspace{10pt}
+\textbf{\large Q2: the fact isn't on the page}
+
+\gray{``Cheetah 20\% faster, peregrine falcon 30\% slower, which is faster?''}
+
+With search working, the falcon text returned had \textbf{no speed in it}. The math LLM still said ``up to 389 km/h''. ParallelQA says every fact is in the first paragraph. Here it isn't, so the right answer came from memory.
 
 \newpage
 %================================================ 6

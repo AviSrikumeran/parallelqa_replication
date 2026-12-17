@@ -11,11 +11,15 @@
 
 set -e
 
+REPO="$(pwd)"
+
 COMMIT=a00c9d35507507da70e8c637eee64efc8c1857ae
 
-# 1. Python 3.12 environment (needs conda)
-conda create -y -n llmc python=3.12
+# 1. Python 3.12 environment (needs conda). Skipped if it already exists.
 eval "$(conda shell.bash hook)"
+if ! conda env list | grep -q "^llmc "; then
+  conda create -y -n llmc python=3.12
+fi
 conda activate llmc
 
 # 2. Their code at a fixed commit
@@ -30,7 +34,7 @@ pip install "numpy<2" bs4==0.0.2 langchain==0.2.6 langchain-community==0.2.6 \
   openai==1.3.7 httpx==0.27.2 numexpr tiktoken
 
 # 4. Our fixes. Fix 0 (tools.py) is applied inside the same script.
-python ../patches/apply_patches.py
+python "$REPO/patches/apply_patches.py"
 
 echo ""
 echo "Setup done. Next:"

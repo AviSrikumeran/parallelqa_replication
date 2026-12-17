@@ -1,175 +1,226 @@
 # Replicating LLMCompiler on ParallelQA
 
-Goal: rerun the ParallelQA benchmark from LLMCompiler (Kim et al., ICML 2024,
-arXiv 2312.04511) with the authors' own code, and check whether its score
-actually tells us that the planner and tools worked.
+We reran the ParallelQA benchmark from LLMCompiler (Kim et al., ICML 2024,
+arXiv 2312.04511) with the authors' own code, to check one thing: does the
+score tell you which part of the system worked?
 
-Why: the paper says the planner causes only 8% of failures and the executor
-64%, but that split was labeled by hand with no written rules. If the benchmark
-can't separate "the tools worked" from "the answer happened to be right", that
-split can't be trusted either.
+The paper splits its failures into planner 8%, executor 64%, final answer
+28%. That split was labeled by hand, with no written rules. This repo checks
+whether the benchmark could ever back up a split like that.
 
-## Status
-
-| Step | State |
-|---|---|
-| Run their code at all | done, needed 4 small fixes (see `patches/`) |
-| 3 question test, strict parser | done: 2/3 right, every math call failed |
-| 3 question test, loose parser | done: 3/3 right, math works on some calls |
-| One failure traced end to end | done (Q1, below) |
-| Full 113, loose parser | done: **97/113 = 85.8%** (paper 89.38%) |
-| Full 113, their parser | done: **84/113 = 74.3%**, 86% of math calls failed |
-| Full 113, strict parser | to do |
-| Blame rules applied to failures | to do |
-| New questions to test variety | to do |
-
-Findings so far are in [FINDINGS.md](FINDINGS.md).
-
-## Results (full 113, gpt-4o)
+## Short answer
 
 ```
-                                 their parser     loose parser
+                                 strict           loose
+                                 (their parser)   (finds formula anywhere)
 accuracy                         84/113 = 74.3%   97/113 = 85.8%   paper: 89.38%
 math calls                       461              465
 math calls that never finished   395  (86%)       56  (12%)
 right answers, no math finished  46 of 84         1 of 97
-empty searches                   0                0
 ```
 
-Every math failure in both runs is the same error: `unknown format from LLM`.
+Model: gpt-4o (the paper's model is retired). Every math failure in both
+runs is the same error: `unknown format from LLM`.
 
-**1. One regex costs 13 questions (11.5 points).** Same model, same code,
-same questions. Only the parser rule changed.
+1. **One formatting rule moves the score 11.5 points** (13 questions).
+2. **With their parser, 86% of math calls fail and the score is still 74%**,
+   because join reads the failed replies and does the math itself.
+3. **So a right answer doesn't say which part worked**, and the 8 / 64 / 28
+   split can't be trusted.
 
-**2. With their parser, 86% of math calls fail, and the score is still 74%.**
-46 of the 84 right answers had no math call finish. 28 of those 46 are
-number answers, so join did the arithmetic itself. It could, because the
-error message carries the math LLM's whole reply (the number it read and
-its reasoning) into join's prompt.
+Full write up with the trace and examples: `notes/parallelqa_replication_notes.pdf`.
+Every finding with its evidence: [FINDINGS.md](FINDINGS.md).
 
-**3. So the score can't tell you which part did the work.** A right answer
-might come from the math tool, from join redoing the math, or from a guess
-between 2 names. The paper's 8 / 64 / 28 split assumes you can tell.
+## How to rerun it
 
-## Examples from the logs
+You need: a Mac or Linux machine, [conda](https://docs.conda.io), git, and an
+OpenAI API key with a few dollars of credit.
 
-* **Q13, right with no tool working.** Both math calls failed on format.
-  The error text still held "9,200,000 square kilometers" and "260,000
-  square kilometers", so join computed 40.97 itself. Label 40.9. Scored right.
-* **Q52, right function, wrong input.** Asked for "population of Texas +
-  population of Florida", the math LLM wrote `695660 + 170312`. Those are the
-  areas. Calculator correct, answer ends as "Insufficient data".
+**1. Get this repo**
+```
+git clone https://github.com/AviSrikumeran/parallelqa_replication.git
+cd parallelqa_replication
+```
+
+**2. Set everything up** (Python 3.12 environment, their code at a fixed
+commit, libraries, our 4 fixes). Takes a few minutes. Safe to run twice.
+```
+bash scripts/setup.sh
+```
+It should end with `FIX0 applied` through `FIX3 applied`, then `Setup done`.
+
+**3. Turn on the environment and set your key** (in the terminal only, never
+in a file you commit)
+```
+conda activate llmc
+export OPENAI_API_KEY=your_key_here
+```
+
+**4. Quick test, 3 questions** (about a minute)
+```
+bash scripts/run.sh strict 3
+```
+It prints a summary. If every answer is `ERROR`, your key or model access is
+the problem, not the code.
+
+**5. Full runs**
+```
+bash scripts/run.sh strict
+bash scripts/run.sh loose
+```
+Nothing prints while it runs. Loose took us about 15 minutes, strict about
+20 (more failures, so more replanning). Each prints its summary at the end.
+
+**6. Check progress from another terminal** (number of questions done)
+```
+grep -c " <> " results/log_strict.txt
+```
+
+**If a run freezes** (the count stops moving for 5+ minutes), press Ctrl+C,
+then continue where it stopped:
+```
+bash scripts/run.sh strict resume
+```
+
+**What each run writes to `results/`**
+
+* `answers_<mode>.json`: every question, the right answer, the model's answer
+* `log_<mode>.txt`: everything every stage printed
+* `summary_<mode>.txt`: the numbers in the table above, plus every wrong answer
+
+Our own outputs are already in `results/`, so you can compare, or rescore
+them without spending anything:
+```
+python scripts/score.py strict
+```
+
+## What matches the paper, and what can't
+
+Same as the paper: their repo at commit `a00c9d3`, their 113 questions, their
+prompts, their math tool, their scoring code.
+
+Can't be matched anymore:
+
+* **Model.** The paper used `gpt-4-1106-preview`. OpenAI has retired it, and
+  `gpt-4` and `gpt-4-turbo` too. We use `gpt-4o`, the oldest one still live.
+* **Wikipedia.** Page text has changed since 2023.
+* **Library versions.** Their pins no longer install. We use Python 3.12 and
+  the closest versions that do (see `scripts/setup.sh`).
+
+So this is the closest replication possible today, not an exact one.
+
+## What broke, and what we did
+
+Their code would not run as shipped. In the order we hit them:
+
+1. **Crashed before question 1.** `configs/parallelqa/tools.py` passes
+   `api_key=` (not accepted) and leaves out `model_name` (required). **FIX0**
+2. **Model not found.** Retired. Switched to gpt-4o.
+3. **Libraries wouldn't install on Python 3.13.** Their langchain needs numpy
+   1.x, which has no Mac build for 3.13. Used Python 3.12.
+4. **Wikipedia returned 403.** Their search sends no User-Agent. The code
+   doesn't report it, so the math tool just got empty text. **FIX1**
+5. **The run froze forever.** One tool error and join waits forever. **FIX2**
+6. **Good formulas rejected.** Their parser only accepts a reply that
+   *starts* with ` ```text `. **FIX3**, off unless you run `loose`.
+7. **Their `evaluate_results.py` crashes** without `--do_benchmark`. We score
+   with `scripts/score.py` instead, using their exact scoring rule.
+
+Every fix is marked `PATCH` in the code and explained in
+`patches/apply_patches.py`. None change their prompts, planner, tools or
+scoring. `strict` uses fixes 0 to 2 only, so it is as close to their setup as
+possible. `loose` adds fix 3, only for the comparison.
+
+## What ParallelQA is
+
+113 questions written by the LLMCompiler authors. Each one takes real facts,
+changes them hypothetically, then asks to compare or compute. Example: "If
+Mariana Trench was 20% shallower and the Puerto Rico Trench was 20% deeper,
+which one would be shallower?"
+
+LLMCompiler answers in four stages:
+
+1. **Planner** (LLM) writes the steps: `search(...)`, `math(...)`, `join()`
+2. **Search** pulls the first part of a Wikipedia page
+3. **Math tool**: an LLM writes a formula from the text, a calculator runs it
+4. **Join** (LLM) reads the results and gives the answer
+
+Scoring: 73 number answers count as right within 10%. 40 name answers must
+match after lowercasing and removing punctuation, and most are a pick
+between 2.
+
+## The math problem, traced through one question
+
+Q1 (Mariana vs Puerto Rico), gpt-4o, strict, from our 3 question test run:
+
+1. **Planner** writes `search`, `math`, `search`, `math`, `join`. Fine.
+2. **Search** finds Mariana "10,935 ± 6 meters" and Puerto Rico "between
+   8,376 metres and 8,740 metres". Fine.
+3. **Math LLM** replies "To find the depth... The current maximum depth is
+   given as 10,935 meters. Therefore, we need to compute:" then the formula.
+   Right number, right idea. Fine.
+4. **Parser** needs the reply to *start* with ` ```text `. It starts with
+   "To find", so it raises `unknown format from LLM`.
+5. **Join** gets no numbers, replans, gets the same, returns blank. Scored wrong.
+
+The rule that does it, in `src/chains/llm_math_chain.py`:
+```
+re.search(r"^```text(.*?)```", llm_output, re.DOTALL)
+```
+The `^` means "at the very start". With `loose`, the same question comes
+out right (Puerto Rico 8,740 × 1.2 = 10,488).
+
+Nothing in the reasoning failed. A formatting rule did, and the paper's
+split would count it as "executor", the same bucket as reading the wrong
+number.
+
+In the full strict run, Q1 came out right. Same model, same question, the
+reply was just formatted differently that time. That is part of the point:
+whether a question passes can depend on how the model happens to phrase its
+reply.
+
+## More examples from the logs
+
+* **Q13, right with no tool working (strict).** Both math calls failed. The
+  error text still held "9,200,000 square kilometers" and "260,000 square
+  kilometers", so join computed 40.97 itself. Label 40.9. Scored right.
+* **Q52, right function, wrong input (loose).** Asked for "population of
+  Texas + population of Florida", the math LLM wrote `695660 + 170312`.
+  Those are the areas. The calculator was right, the answer ended as
+  "Insufficient data".
 * **Q19, questionable answer key.** "Ratio of the largest ocean to the
   smallest." The key, 7.84, is Atlantic / Arctic. The model said 13.83,
   Pacific / Arctic. The Pacific is the largest ocean, so the model's reading
-  is arguably right, and it is scored wrong.
+  is arguably right, and it's scored wrong.
+* **Q2, fact not on the page.** The falcon text returned had no speed in it.
+  The model still said "up to 389 km/h", from memory.
 
 ## Thesis
 
 ParallelQA measures the final answer, not the tools. Its score moves 11.5
 points on one formatting rule, stays at 74% when 86% of math calls fail, and
 marks at least one arguably correct answer wrong. It can give a rough end to
-end accuracy. It can't support claims about which component fails, like the
-paper's 8 / 64 / 28 split.
+end accuracy. It can't support claims about which component fails.
 
-A better test would need gold values for every step, an output format the
-model can't break (what SynCode does), more than 2 choices for name answers,
-and audited answer keys.
+A better test needs gold values for every step, an output format the model
+can't break (what SynCode does), more than 2 choices for name answers, and
+audited answer keys.
 
-## What ParallelQA is
+## Next
 
-ParallelQA is 113 questions written by the LLMCompiler authors. Each one changes some real facts hypothetically, then asks for a
-comparison or a number. Example: "If Mariana Trench was 20% shallower and the
-Puerto Rico Trench was 20% deeper, which one would be shallower?"
-
-LLMCompiler answers in four stages:
-
-1. **Planner** (LLM) writes a plan: `search(...)`, `math(...)`, `join()`
-2. **Search** pulls the first part of a Wikipedia page
-3. **Math tool**: an LLM writes a formula from the text, then a calculator runs it
-4. **Join** (LLM) reads the results and gives the answer
-
-Scoring: numbers count as right within 10%. Names must match after lowercasing
-and removing punctuation. 40 of 113 answers are names, mostly a pick between 2.
-
-## The math problem, traced through one question
-
-Q1 (Mariana vs Puerto Rico), gpt-4o, their exact parser, search fixed:
-
-1. **Planner** writes `search`, `math`, `search`, `math`, `join`. Fine.
-2. **Search** returns the right pages: Mariana "10,935 ± 6 meters", Puerto
-   Rico "between 8,376 metres and 8,740 metres". Fine.
-3. **Math LLM** replies "To find the depth... The current maximum depth is
-   given as 10,935 meters. Therefore, we need to compute:" and then the
-   formula. Right number, right idea. Fine.
-4. **Parser** requires the reply to *start* with ` ```text `. It starts with
-   "To find", so it raises `unknown format from LLM` and the tool output
-   becomes ERROR.
-5. **Join** gets no numbers, replans once, gets the same thing, and returns
-   a blank answer. Scored wrong.
-
-Nothing about the reasoning failed. A formatting rule did. In the paper's
-split, this counts as an "executor" failure, the same bucket as reading the
-wrong number. With the loose parser the same question comes out right.
-
-The other direction also happens: on Q2 and Q3 every math call failed and
-the answers were still scored right, because join can pick between 2 names.
-
-## Roadblocks we hit, in order
-
-1. Their ParallelQA code crashed before question 1 (`tools.py` bug). FIX0.
-2. Their model is retired. Switched to gpt-4o.
-3. Python 3.13 couldn't install their libraries (numpy 1.x). Dropped to 3.12.
-4. Wikipedia blocked their search (403, no User-Agent). FIX1.
-5. One tool error froze the whole run. FIX2.
-6. Their parser threw out valid formulas. FIX3, optional.
-7. Their `evaluate_results.py` crashes without `--do_benchmark`.
-
-Step by step notes with the full trace: `notes/parallelqa_replication_notes.pdf`.
-
-## What is the same as the paper, and what isn't
-
-Same: their code (fixed commit), their 113 questions, their prompts, their
-math tool, their scoring.
-
-Different, and impossible to avoid today:
-
-* **Model.** The paper used `gpt-4-1106-preview`. OpenAI has retired it, and
-  `gpt-4` and `gpt-4-turbo` too. We use `gpt-4o`, the oldest one still live.
-* **Wikipedia.** Page text has changed since 2023.
-* **4 fixes** just to make it run. None change their method.
-
-So this is the closest replication possible today, not an exact one.
-
-## How to rerun it
-
-Needs a Mac or Linux machine, conda, and an OpenAI key.
-
-```
-bash scripts/setup.sh
-conda activate llmc
-export OPENAI_API_KEY=your_key
-bash scripts/run.sh strict 3     # quick test, 3 questions
-bash scripts/run.sh strict       # all 113, their exact parser
-bash scripts/run.sh loose        # all 113, parser finds the formula anywhere
-```
-
-Each run writes to `results/`:
-
-* `answers_<mode>.json`: every question, the right answer, the model's answer
-* `log_<mode>.txt`: everything every stage printed
-* `summary_<mode>.txt`: accuracy, math calls, math calls that never finished,
-  empty searches, and "lucky correct" (right answer with no math finished)
-
-A full run takes 20 to 40 minutes on gpt-4o.
+1. Written blame rules on every failure, then hand check a sample
+2. New questions: facts outside the first paragraph, 3 to 4 name choices
+3. SynCode on the math reply: does it close the 11.5 point gap?
 
 ## Repo layout
 
 ```
+README.md                  this file
+FINDINGS.md                every finding with its evidence
 patches/apply_patches.py   the 4 fixes, each explained
-scripts/setup.sh           environment + their code + fixes
-scripts/run.sh             runs the benchmark, strict or loose
+scripts/setup.sh           environment, their code, libraries, fixes
+scripts/run.sh             runs the benchmark: strict, loose, test, resume
 scripts/score.py           scores a run and counts where it broke
-results/                   outputs of each run
-notes/                     reading notes on LLMCompiler and SOTERIA
+results/                   our answers, logs and summaries for both runs
+notes/                     PDF notes on this replication, LLMCompiler, SOTERIA
 ```

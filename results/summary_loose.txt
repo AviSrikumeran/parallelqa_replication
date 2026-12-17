@@ -2,9 +2,9 @@ mode: loose
 questions: 113
 accuracy: 97/113 = 85.8%   (paper: 89.38%)
 math calls: 465
-format failures: 202
+math failures: 56
 empty searches: 0
-lucky correct (right answer, every math call failed): 15
+lucky correct (right answer, no math call finished): 1
 
 wrong answers (id | label | answer):
   19 | 7.84 | 13.827

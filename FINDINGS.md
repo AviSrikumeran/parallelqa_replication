@@ -5,7 +5,8 @@ Each finding says what happened and where the evidence is.
 ## Full runs (113 questions, gpt-4o)
 
 ```
-                                 their parser     loose parser
+                                 strict           loose
+                                 (their parser)   (finds formula anywhere)
 accuracy                         84/113 = 74.3%   97/113 = 85.8%   paper: 89.38%
 math calls                       461              465
 math calls that never finished   395  (86%)       56  (12%)
@@ -105,7 +106,13 @@ still got the answer, which points back to memory (finding 4).
 Puerto Rico Trench: "between 8,376 metres and 8,740 metres". The math tool has
 to pick one, and the choice can flip a comparison.
 
-**12. The paper's results can't be checked question by question.**
+**12. The same question can pass or fail between runs.**
+Q1 failed in our 3 question strict test (blank answer) and passed in the
+full strict run. Same model, same code, temperature 0. The math reply was
+formatted differently. One run per setting is not enough to trust a single
+question's result.
+
+**13. The paper's results can't be checked question by question.**
 They report only totals (89.38%, and the 8 / 64 / 28 split). No list of which
 questions failed, so nobody can compare their failures to a rerun.
 
@@ -124,8 +131,10 @@ formatting and empty search cases automatically.
 
 ## Next
 
-1. Full 113, strict and loose. Compare both to 89.38%.
+1. ~~Full 113, strict and loose~~ done: 74.3% and 85.8%.
 2. Written blame rules on every failure, then hand check a sample to see if
    the rules agree with a human.
-3. New questions: facts not in the first paragraph, 3 or 4 name choices
+3. Repeat runs (the paper did 3) to see how much results move between runs.
+4. New questions: facts not in the first paragraph, 3 or 4 name choices
    instead of 2, new topics. Does accuracy hold?
+5. SynCode on the math reply: does it close the 11.5 point gap?

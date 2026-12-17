@@ -85,6 +85,7 @@ The paper scored \textbf{89.38\%}.
 
 \newpage
 %================================================ 2
+\begingroup\normalsize
 \pagetitle{What I could not match}
 
 I could not rerun it exactly. Three things have changed since 2023.
@@ -95,9 +96,9 @@ I could not rerun it exactly. Three things have changed since 2023.
 
 \textbf{Python libraries.} Their versions no longer install. I used Python 3.12 and the closest versions that work.
 
-Everything else is theirs: same code, same 113 questions, same prompts, same scoring.
+Everything else is theirs: same code, questions, prompts and scoring.
 
-\vspace{0.6cm}
+\vspace{0.2cm}
 \pagetitle{What I had to fix}
 
 Their code did not run as shipped. I fixed only what stopped it from running.
@@ -108,13 +109,26 @@ Their code did not run as shipped. I fixed only what stopped it from running.
 
 3. \textbf{One error froze the whole run.} If one tool failed, the program waited forever.
 
-None of these change how their method works. Each fix is marked in the code.
+None of these change their method. Each fix is marked in the code.
 
-\vspace{0.6cm}
+\vspace{0.2cm}
 \pagetitle{One extra switch, for comparison}
 
-Their code only accepts a math reply that \textbf{starts} with the formula. I added a switch that accepts the formula \textbf{anywhere} in the reply. I call this the \textbf{loose parser}. It is off by default. I ran both ways to compare.
+The math LLM is told to reply with just the formula. gpt-4o usually writes a sentence first. Two replies with the same formula:
 
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ok, rounded corners=6pt, fill=ok!8, text width=6.4cm, inner sep=8pt, align=left] at (0,0)
+ {\textbf{Reply A}\\[4pt] \texttt{10935 * 0.8}\\[6pt] \normalsize formula comes first};
+\node[draw=bad, rounded corners=6pt, fill=bad!8, text width=6.4cm, inner sep=8pt, align=left] at (7.4,0)
+ {\textbf{Reply B}\\[4pt] \normalsize To find the depth, we take 80\% of 10,935 m:\\[2pt] \texttt{10935 * 0.8}};
+\end{tikzpicture}
+\end{center}
+
+\textbf{Their parser} only accepts Reply A. Reply B is thrown away, even though the formula is right.
+
+\textbf{Loose parser} is my switch. It accepts both, because it looks for the formula anywhere in the reply. Nothing else changes. It is off by default, and I ran both ways to compare.
+\endgroup
 \newpage
 %================================================ 3
 \pagetitle{The math problem, in one question}
@@ -171,9 +185,9 @@ A formatting rule in their parser code did.
 
 \textbf{Paper, 89.38\%:} what the paper reported in 2023, with their old model.
 
-\textbf{Their parser, 74.3\%:} their exact code today, with gpt-4o. The formula must be at the start of the reply.
+\textbf{Their parser, 74.3\%:} their exact code today, with gpt-4o. Only Reply A style is accepted (page 2).
 
-\textbf{Loose parser, 85.8\%:} the same run with one change: the formula can be anywhere in the reply.
+\textbf{Loose parser, 85.8\%:} the same run with one change: Reply B style is accepted too.
 
 \textbf{Why ``their parser'' and ``paper'' differ:} same code, but a newer model and newer Wikipedia. gpt-4o writes a sentence before the formula, so their parser throws most replies away.
 

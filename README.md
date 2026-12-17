@@ -51,6 +51,31 @@ its reasoning) into join's prompt.
 might come from the math tool, from join redoing the math, or from a guess
 between 2 names. The paper's 8 / 64 / 28 split assumes you can tell.
 
+## Examples from the logs
+
+* **Q13, right with no tool working.** Both math calls failed on format.
+  The error text still held "9,200,000 square kilometers" and "260,000
+  square kilometers", so join computed 40.97 itself. Label 40.9. Scored right.
+* **Q52, right function, wrong input.** Asked for "population of Texas +
+  population of Florida", the math LLM wrote `695660 + 170312`. Those are the
+  areas. Calculator correct, answer ends as "Insufficient data".
+* **Q19, questionable answer key.** "Ratio of the largest ocean to the
+  smallest." The key, 7.84, is Atlantic / Arctic. The model said 13.83,
+  Pacific / Arctic. The Pacific is the largest ocean, so the model's reading
+  is arguably right, and it is scored wrong.
+
+## Thesis
+
+ParallelQA measures the final answer, not the tools. Its score moves 11.5
+points on one formatting rule, stays at 74% when 86% of math calls fail, and
+marks at least one arguably correct answer wrong. It can give a rough end to
+end accuracy. It can't support claims about which component fails, like the
+paper's 8 / 64 / 28 split.
+
+A better test would need gold values for every step, an output format the
+model can't break (what SynCode does), more than 2 choices for name answers,
+and audited answer keys.
+
 ## What ParallelQA is
 
 113 made up questions. Each one changes some real facts, then asks for a

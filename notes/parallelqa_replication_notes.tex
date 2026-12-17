@@ -412,6 +412,133 @@
 {\color{mid} last one = blank answer (Q112)}
 
 \newpage
+
+\newpage
+\pagetitle{Example 1: right answer, no tool worked}
+
+{\large Q13, their parser. \color{mid}``Sahara +10\%, Sonoran $-$5\%, ratio of their sizes?''}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}[node distance=0.5cm]
+\node[badstage, text width=5.2cm, font=\normalsize] (a) at (0,1.1) {Math: Sahara \no\\[2pt]\small ``\dots current area\dots 9,200,000 square kilometers\dots''};
+\node[badstage, text width=5.2cm, font=\normalsize] (b) at (0,-1.1) {Math: Sonoran \no\\[2pt]\small ``\dots current area is given as 260,000 square kilometers\dots''};
+\node[stage, text width=3.4cm, font=\normalsize] (j) at (7.2,0) {Join\\[2pt]\small reads the error text, does the math itself};
+\node[goodstage, text width=2.2cm] (r) at (11.6,0) {40.97\\ \yes\ right};
+\draw[arr] (a) -- (j); \draw[arr] (b) -- (j); \draw[arr] (j) -- (r);
+\end{tikzpicture}
+\end{center}
+{\large Both math calls ``failed''. But the error message holds the whole reply, numbers included. Join computed 9,200,000 $\times$ 1.1 / (260,000 $\times$ 0.95) = 40.97 on its own. Label: 40.9.}
+
+{\color{mid} The math tool gets no credit, the score says right. Which part worked? The score can't say.}
+
+\newpage
+\pagetitle{Example 2: right function, wrong input}
+
+{\large Q52, loose parser. \color{mid}``Merge Texas + Florida, California + Michigan. Largest population density?''}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}[node distance=0.5cm]
+\node[stage, text width=6cm] (q) {math(``population of Texas + population of Florida'')};
+\node[badstage, text width=6cm, below=of q] (f) {formula: \texttt{695660 + 170312}};
+\node[stage, text width=6cm, below=of f] (o) {calculator: 865,972 \yes};
+\node[badstage, text width=6cm, below=of o] (a) {final answer: ``Insufficient data'' \no};
+\draw[arr] (q) -- (f); \draw[arr] (f) -- (o); \draw[arr] (o) -- (a);
+\node[right=0.6cm of f, text width=6cm, color=bad] {those are the \textbf{areas} in km\textsuperscript{2}, not the populations};
+\node[right=0.6cm of o, text width=6cm, color=ok] {math done perfectly, on the wrong numbers};
+\end{tikzpicture}
+\end{center}
+{\large The math LLM grabbed the wrong numbers from the page. The calculator was right. In the paper this is just ``executor''.}
+
+\vspace{1cm}
+\pagetitle{Example 3: is the answer key right?}
+
+{\large Q19. \color{mid}``Atlantic +10\%, Arctic $-$15\%. Ratio of the largest ocean to the smallest?''}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=mid, rounded corners=6pt, text width=6.2cm, inner sep=10pt] at (0,0)
+  {\textbf{Answer key: 7.84}\\[4pt] = Atlantic 93.6M / Arctic 11.95M\\[4pt] \color{mid}treats the Atlantic as the largest};
+\node[draw=ok, rounded corners=6pt, fill=ok!8, text width=6.2cm, inner sep=10pt] at (7.2,0)
+  {\textbf{Model: 13.83}\\[4pt] = Pacific 165.25M / Arctic 11.95M\\[4pt] \color{mid}the Pacific is the largest ocean};
+\end{tikzpicture}
+\end{center}
+{\large The model's reading is arguably the correct one, and it's scored \textbf{wrong}. At best the question is ambiguous. The benchmark grades it as a model failure.}
+
+\newpage
+\pagetitle{Thesis}
+
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ink, line width=1.4pt, rounded corners=10pt, fill=soft, text width=14cm, align=left, inner sep=14pt]
+{\Large ParallelQA measures the final answer, not the tools.\\[8pt]
+\large Its score swings 11.5 points on one formatting rule, stays at 74\% when 86\% of math calls fail, and marks at least one arguably correct answer wrong.\\[8pt]
+\large So it can give a rough end to end accuracy. It \textbf{cannot} support claims about which part fails, like the paper's 8 / 64 / 28 split.};
+\end{tikzpicture}
+\end{center}
+
+\vspace{10pt}
+{\Large\bfseries Good for} \hspace{6cm} {\Large\bfseries Not good for}
+
+\vspace{4pt}
+\begin{tabular}{@{}p{7.6cm}p{7.6cm}@{}}
+\yes\ rough end to end accuracy & \no\ which component failed\\
+\yes\ comparing speed (its real purpose) & \no\ ``the planner rarely fails''\\
+ & \no\ small differences between models\\
+\end{tabular}
+
+\vspace{1cm}
+{\Large\bfseries What a better test needs}
+
+\vspace{4pt}
+\begin{enumerate}[itemsep=6pt]
+\item \textbf{Gold values for every step}, not just the final answer. Then blame is a check, not an opinion.
+\item \textbf{Strict output format the model can't break.} 86\% of math calls failed on format alone.
+\item \textbf{More than 2 choices} for name answers, so guessing stops scoring.
+\item \textbf{Audited answer keys} (Q19).
+\end{enumerate}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ok, line width=1.2pt, rounded corners=8pt, fill=ok!6, text width=14cm, align=center, inner sep=12pt]
+{\large Point 2 is exactly what \textbf{SynCode} does: force the math reply into a grammar, so every reply parses.\\[2pt] Our numbers say that alone is worth up to 11.5 points here.};
+\end{tikzpicture}
+\end{center}
+
+\newpage
+\pagetitle{Same lesson in the SOTERIA paper}
+
+{\large Both papers report a score. In both, the grader decides what the score means.}
+
+\vspace{10pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ink, rounded corners=8pt, fill=soft, text width=6.3cm, minimum height=5.6cm, inner sep=10pt, anchor=north] at (0,0)
+{{\large\bfseries LLMCompiler / ParallelQA}\\[8pt]
+\yes\ grader checks only the final answer\\[4pt]
+\no\ failures blamed by hand, no rules\\[4pt]
+\no\ one regex moves the score 11.5 pts\\[4pt]
+\no\ at least one questionable key (Q19)};
+\node[draw=ink, rounded corners=8pt, fill=soft, text width=6.3cm, minimum height=5.6cm, inner sep=10pt, anchor=north] at (7.9,0)
+{{\large\bfseries SOTERIA / $\tau^2$ bench}\\[8pt]
+\yes\ benchmark grader checks only the final database\\[4pt]
+\no\ ``conformance'' graded by the authors' own 98 rules, edited after seeing results\\[4pt]
+\no\ 24 of 50 airline answer keys flagged as bad by others\\[4pt]
+\no\ 100\% safety is by design, not measured};
+\end{tikzpicture}
+\end{center}
+
+\vspace{10pt}
+{\large\bfseries The common rule}
+
+{\large Before trusting a score, check the grader: what it looks at, who wrote it, and whether its answer keys are right.}
+
+{\color{mid} Full SOTERIA notes: \texttt{notes/soteria\_rundown.pdf}}
+
+\newpage
 %================================================ 9
 \pagetitle{Where we are}
 

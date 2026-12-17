@@ -204,7 +204,10 @@ once.
 ParallelQA measures the final answer, not the tools. Its score moves 11.5
 points on one formatting rule, stays at 74% when 86% of math calls fail, and
 marks at least one arguably correct answer wrong. It can give a rough end to
-end accuracy. It can't support claims about which component fails.
+end accuracy. It can't support claims about which component fails, so it is
+not a good benchmark for testing planning: a bad plan, a formatting rule, a
+misread number, a memory answer and a wrong answer key all look the same in
+the score.
 
 A better test needs gold values for every step, an output format the model
 can't break (what SynCode does, on an open model), name answers that can't

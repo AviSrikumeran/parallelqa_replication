@@ -78,7 +78,7 @@ and audited answer keys.
 
 ## What ParallelQA is
 
-113 made up questions. Each one changes some real facts, then asks for a
+ParallelQA is 113 questions written by the LLMCompiler authors. Each one changes some real facts hypothetically, then asks for a
 comparison or a number. Example: "If Mariana Trench was 20% shallower and the
 Puerto Rico Trench was 20% deeper, which one would be shallower?"
 

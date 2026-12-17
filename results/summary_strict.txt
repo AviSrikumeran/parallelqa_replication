@@ -1,0 +1,38 @@
+mode: strict
+questions: 113
+accuracy: 84/113 = 74.3%   (paper: 89.38%)
+math calls: 461
+math failures: 395
+empty searches: 0
+lucky correct (right answer, no math call finished): 46
+
+wrong answers (id | label | answer):
+  11 | 5931.80 | 5,583.25
+  19 | 7.84 | 11.75
+  21 | 32.86 | 
+  22 | Puerto Rico Trench | 
+  32 | 3200 | 
+  39 | 146.4 | 
+  42 | 1086 | 1450
+  45 | 1.284 | 
+  49 | 2.67 | 3
+  50 | 77846500 | Atlantic and Indian Oceans
+  52 | 72.73 | 63.5
+  53 | South Sandwich Trench | Puerto Rico Trench
+  55 | Sonoran Desert | 
+  56 | Volga River | Mississippi River
+  57 | Aconcagua | Mount Elbert
+  59 | Tokyo Skytree | Empire State Building
+  62 | Japan | 
+  65 | 24 | 9.65
+  70 | 1998363.5 | 2410863.5125
+  71 | 11.23 | 
+  73 | 2608 | 2195
+  83 | 488.19 | ERROR
+  87 | Mekong River | 
+  91 | Borneo Rainforest | 
+  92 | Atlantic Ocean | Pacific Ocean
+  101 | 9609286.60 | 8371786.6
+  108 | 4210 | 1072.15
+  109 | 1.07 | 1.408
+  111 | 1.361 | 3

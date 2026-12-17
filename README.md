@@ -212,9 +212,10 @@ be guessed, and audited answer keys.
 
 ## Next
 
-1. Written blame rules on every failure, then hand check a sample
-2. New questions: facts outside the first paragraph, 3 to 4 name choices
-3. SynCode on the math reply: does it close the 11.5 point gap?
+1. Test the SOTERIA paper's benchmark, tau2 bench (airline and retail), the
+   same way: rerun it and check what its grader actually looks at
+2. Written blame rules on every ParallelQA failure, then hand check a sample
+3. Repeat runs (the paper averaged 3) to see how much results move
 
 ## Repo layout
 

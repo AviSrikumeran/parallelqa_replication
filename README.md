@@ -95,6 +95,44 @@ them without spending anything:
 python scripts/score.py strict
 ```
 
+## Their code
+
+Their code is not copied into this repo. `scripts/setup.sh` downloads it from
+their GitHub at a fixed commit (`a00c9d3`) into a folder called `LLMCompiler`,
+then applies our marked fixes. Their repo is MIT licensed.
+
+Browse it directly: https://github.com/SqueezeAILab/LLMCompiler/tree/a00c9d35507507da70e8c637eee64efc8c1857ae
+
+The exact lines this replication is about:
+
+* **The parser rule that rejects Reply B**:
+  [src/chains/llm_math_chain.py, line 219](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/src/chains/llm_math_chain.py#L219)
+* **Where the "unknown format" error is raised**:
+  [src/chains/llm_math_chain.py, line 231](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/src/chains/llm_math_chain.py#L231)
+* **The math tool's prompt**:
+  [src/chains/llm_math_chain.py, line 26](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/src/chains/llm_math_chain.py#L26)
+* **How the math tool is built for ParallelQA** (and the crash, FIX0):
+  [configs/parallelqa/tools.py, lines 81 to 87](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/configs/parallelqa/tools.py#L81-L87)
+* **The extra rules given to the math LLM** (units, no variables):
+  [configs/parallelqa/tools.py, line 43](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/configs/parallelqa/tools.py#L43)
+* **The freeze** (a tool error skips line 122, so join waits forever, FIX2):
+  [src/llm_compiler/task_fetching_unit.py, lines 117 to 122](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/src/llm_compiler/task_fetching_unit.py#L117-L122)
+* **The Wikipedia search with no User-Agent** (FIX1):
+  [src/docstore/wikipedia.py, lines 158 to 159](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/src/docstore/wikipedia.py#L158-L159)
+* **The scoring rule** (numbers within 10%):
+  [src/utils/evaluation_utils.py, line 63](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/src/utils/evaluation_utils.py#L63)
+* **The 113 questions**:
+  [datasets/parallelqa_dataset.json](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/datasets/parallelqa_dataset.json)
+* **The main run script**:
+  [run_llm_compiler.py](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/run_llm_compiler.py)
+
+After you run `scripts/setup.sh`, the same files are on your machine in
+`LLMCompiler/`, with our changes marked `PATCH`. To see exactly what we
+changed:
+```
+cd LLMCompiler && git diff
+```
+
 ## What matches the paper, and what can't
 
 Same as the paper: their repo at commit `a00c9d3`, their 113 questions, their

@@ -5,26 +5,37 @@ Each finding says what happened and where the evidence is.
 ## Full runs (113 questions, gpt-4o)
 
 ```
-                     their parser    loose parser
-accuracy             84/113 = 74.3%  97/113 = 85.8%    paper: 89.38%
-math calls           461             465
+                                 their parser     loose parser
+accuracy                         84/113 = 74.3%   97/113 = 85.8%   paper: 89.38%
+math calls                       461              465
+math calls that never finished   395  (86%)       56  (12%)
+right answers, no math finished  46 of 84         1 of 97
 ```
+
+All math failures in both runs are `unknown format from LLM`. No other kind.
 
 **A. Loose parser lands close to the paper.** 85.8% vs 89.38%, with a newer
 model and changed Wikipedia text.
 
-**B. Their exact parser drops it to 74.3%.** Same model, same questions,
-same everything except one regex. Net 13 fewer right (11.5 points), lost to
-formatting alone.
+**B. Their exact parser drops it to 74.3%.** Net 13 fewer right (11.5 points)
+from one regex.
 
-**C. Even with the loose parser, 56 of 465 math calls (12%) never finished,**
-all with "unknown format": the reply had no ` ```text ` block at all.
-30 of 113 questions hit at least one.
+**C. With their parser, 86% of math calls fail.** gpt-4o almost never starts
+its reply with ` ```text `.
 
-**D. 1 question was scored right with no math call finished** (Q2, falcon).
-Smaller than in the 3 question test, but it shows the score can't tell.
+**D. 46 of the 84 right answers had no math call finish.** 28 of those 46 are
+number answers. Join did the arithmetic itself, because the error message
+includes the math LLM's full reply, so join still sees the number it read.
+The other 18 are name answers, where join can also just pick 1 of 2.
 
-**E. The 16 loose parser wrong answers:**
+**E. So a right answer doesn't say which part worked.** It could be the math
+tool, join redoing the math from the error text, or a guess. This is exactly
+what the paper's hand made 8 / 64 / 28 split can't see.
+
+**F. Even with the loose parser, 56 of 465 calls (12%) never finished**: the
+reply had no ` ```text ` block at all. 30 of 113 questions hit at least one.
+
+**G. The 16 loose parser wrong answers:**
 * 9 wrong numbers: Q19, 21, 32, 42, 49, 70, 72, 101, 111
 * 4 wrong names: Q28, 53, 62, 91
 * 2 refusals ("Insufficient data", "cannot be determined"): Q52, 83

@@ -345,22 +345,55 @@
 {\large Their exact parser: \textbf{13 fewer right} (11.5 points). Nothing else changed.}
 
 \vspace{10pt}
-{\large\bfseries Loose parser: 465 math calls}
+{\large\bfseries Math calls, their parser (461)}
 
 \begin{center}
 \begin{tikzpicture}
-\begin{axis}[xbar stacked, width=14cm, height=2.8cm, bar width=0.9cm,
+\begin{axis}[xbar stacked, width=14cm, height=2.6cm, bar width=0.85cm,
+  xmin=0, xmax=461, ytick=\empty, axis lines=none, nodes near coords,
+  every node near coord/.append style={font=\bfseries, color=white},
+  point meta=explicit symbolic]
+\addplot[fill=ok] coordinates {(66,0) [66]};
+\addplot[fill=bad] coordinates {(395,0) [395 failed (86\%)]};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+{\color{mid} every failure: unknown format}
+
+\vspace{6pt}
+{\large\bfseries Math calls, loose parser (465)}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, width=14cm, height=2.6cm, bar width=0.85cm,
   xmin=0, xmax=465, ytick=\empty, axis lines=none, nodes near coords,
-  every node near coord/.append style={font=\bfseries\large, color=white},
+  every node near coord/.append style={font=\bfseries, color=white},
   point meta=explicit symbolic]
 \addplot[fill=ok] coordinates {(409,0) [409 finished]};
 \addplot[fill=bad] coordinates {(56,0) [56]};
 \end{axis}
 \end{tikzpicture}
 \end{center}
-{\color{mid} 12\% never finished, all ``unknown format''. 30 of 113 questions hit at least one.}
+{\color{mid} 12\% failed. 30 of 113 questions hit at least one.}
 
-\vspace{10pt}
+\vspace{6pt}
+{\large\bfseries 84 right answers, their parser}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, width=14cm, height=2.6cm, bar width=0.85cm,
+  xmin=0, xmax=84, ytick=\empty, axis lines=none, nodes near coords,
+  every node near coord/.append style={font=\bfseries, color=white},
+  point meta=explicit symbolic]
+\addplot[fill=ok] coordinates {(38,0) [38 with math]};
+\addplot[fill=bad] coordinates {(46,0) [46 no math finished]};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+{\color{mid} 28 of the 46 are numbers: join redid the math from the error text}
+
+\vspace{6pt}
+\newpage
 {\large\bfseries Loose parser: 16 wrong answers}
 
 \begin{center}

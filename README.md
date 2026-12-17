@@ -18,7 +18,7 @@ split can't be trusted either.
 | 3 question test, loose parser | done: 3/3 right, math works on some calls |
 | One failure traced end to end | done (Q1, below) |
 | Full 113, loose parser | done: **97/113 = 85.8%** (paper 89.38%) |
-| Full 113, their parser | done: **84/113 = 74.3%** |
+| Full 113, their parser | done: **84/113 = 74.3%**, 86% of math calls failed |
 | Full 113, strict parser | to do |
 | Blame rules applied to failures | to do |
 | New questions to test variety | to do |
@@ -28,22 +28,28 @@ Findings so far are in [FINDINGS.md](FINDINGS.md).
 ## Results (full 113, gpt-4o)
 
 ```
-                     their parser    loose parser
-accuracy             84/113 = 74.3%  97/113 = 85.8%    paper: 89.38%
-math calls           461             465
+                                 their parser     loose parser
+accuracy                         84/113 = 74.3%   97/113 = 85.8%   paper: 89.38%
+math calls                       461              465
+math calls that never finished   395  (86%)       56  (12%)
+right answers, no math finished  46 of 84         1 of 97
+empty searches                   0                0
 ```
 
-Loose parser run, where the math broke:
+Every math failure in both runs is the same error: `unknown format from LLM`.
 
-```
-math calls that never finished:   56 of 465  (12%), all "unknown format"
-questions hit by at least one:    30 of 113
-right answer with no math done:   1
-```
+**1. One regex costs 13 questions (11.5 points).** Same model, same code,
+same questions. Only the parser rule changed.
 
-**Their exact parser scores 13 fewer questions (11.5 points) than the loose parser,
-with nothing else changed.** That gap is formatting, not reasoning. Strict run failure
-counts are pending a rescore with the fixed `score.py`.
+**2. With their parser, 86% of math calls fail, and the score is still 74%.**
+46 of the 84 right answers had no math call finish. 28 of those 46 are
+number answers, so join did the arithmetic itself. It could, because the
+error message carries the math LLM's whole reply (the number it read and
+its reasoning) into join's prompt.
+
+**3. So the score can't tell you which part did the work.** A right answer
+might come from the math tool, from join redoing the math, or from a guess
+between 2 names. The paper's 8 / 64 / 28 split assumes you can tell.
 
 ## What ParallelQA is
 

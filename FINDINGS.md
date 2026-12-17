@@ -1,7 +1,39 @@
 # Findings
 
-Each finding says what happened and where the evidence is. Results from the
-full 113 question runs will be added when they finish.
+Each finding says what happened and where the evidence is.
+
+## Full runs (113 questions, gpt-4o)
+
+```
+                     their parser    loose parser
+accuracy             84/113 = 74.3%  97/113 = 85.8%    paper: 89.38%
+math calls           461             465
+```
+
+**A. Loose parser lands close to the paper.** 85.8% vs 89.38%, with a newer
+model and changed Wikipedia text.
+
+**B. Their exact parser drops it to 74.3%.** Same model, same questions,
+same everything except one regex. Net 13 fewer right (11.5 points), lost to
+formatting alone.
+
+**C. Even with the loose parser, 56 of 465 math calls (12%) never finished,**
+all with "unknown format": the reply had no ` ```text ` block at all.
+30 of 113 questions hit at least one.
+
+**D. 1 question was scored right with no math call finished** (Q2, falcon).
+Smaller than in the 3 question test, but it shows the score can't tell.
+
+**E. The 16 loose parser wrong answers:**
+* 9 wrong numbers: Q19, 21, 32, 42, 49, 70, 72, 101, 111
+* 4 wrong names: Q28, 53, 62, 91
+* 2 refusals ("Insufficient data", "cannot be determined"): Q52, 83
+* 1 blank: Q112
+
+**Correction.** An earlier version of these notes said 202 format failures
+(43%) and 15 lucky answers. That counted each error message, and each one is
+printed twice in the log. The fixed `score.py` counts math calls that never
+finished instead: 56 (12%) and 1.
 
 ## Running their code
 

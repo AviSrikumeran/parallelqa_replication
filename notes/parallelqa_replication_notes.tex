@@ -1,0 +1,410 @@
+\documentclass[12pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage[scaled]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[T1]{fontenc}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.misc,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{pifont}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[htt]{hyphenat}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\pagestyle{empty}
+
+\definecolor{ok}{HTML}{2E8B57}
+\definecolor{bad}{HTML}{C0392B}
+\definecolor{mid}{HTML}{7F8C8D}
+\definecolor{ink}{HTML}{2C3E50}
+\definecolor{soft}{HTML}{ECF0F1}
+
+\newcommand{\then}{$\Rightarrow$\ }
+\newcommand{\yes}{\textcolor{ok}{\ding{51}}}
+\newcommand{\no}{\textcolor{bad}{\ding{55}}}
+\newcommand{\pagetitle}[1]{{\LARGE\bfseries\color{ink} #1}\par\vspace{14pt}}
+\newcommand{\gray}[1]{{\color{mid}#1}}
+\newcommand{\bignum}[1]{{\fontsize{36}{40}\selectfont\bfseries #1}}
+\newcommand{\bt}{\texttt{\textasciigrave\textasciigrave\textasciigrave text}}
+
+\tikzset{
+  stage/.style={draw=ink, rounded corners=6pt, minimum width=3cm, minimum height=1.3cm,
+                align=center, font=\bfseries, fill=soft, line width=0.8pt},
+  goodstage/.style={stage, draw=ok, fill=ok!10},
+  badstage/.style={stage, draw=bad, fill=bad!10},
+  arr/.style={-{Stealth[length=3mm]}, line width=1pt, draw=ink},
+  note/.style={font=\small, text width=3.3cm, align=center, color=mid},
+}
+
+\begin{document}
+
+%================================================ 1
+\vspace*{1cm}
+{\fontsize{30}{34}\selectfont\bfseries\color{ink} ParallelQA replication}\par
+\vspace{6pt}
+{\Large\color{mid} rerunning LLMCompiler's benchmark with their own code}
+
+\vspace{1.5cm}
+{\Large\bfseries The question}
+
+\vspace{4pt}
+{\large The paper blames failures like this:}
+
+\vspace{8pt}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, width=14cm, height=3cm, bar width=0.9cm,
+  xmin=0, xmax=100, ytick=\empty, axis lines=none, nodes near coords,
+  every node near coord/.append style={font=\bfseries\large, color=white},
+  point meta=explicit symbolic]
+\addplot[fill=ink] coordinates {(8,0) [8\%]};
+\addplot[fill=bad] coordinates {(64,0) [64\% executor]};
+\addplot[fill=mid] coordinates {(28,0) [28\% final]};
+\end{axis}
+\end{tikzpicture}
+
+{\color{ink}\bfseries dark: planner}\qquad{\color{bad}\bfseries red: tools (executor)}\qquad{\color{mid}\bfseries gray: join (final answer)}
+\end{center}
+
+\vspace{8pt}
+{\large Labeled by hand. No written rules.}
+
+\vspace{4pt}
+{\large So we asked: \textbf{does a ParallelQA score even show the tools worked?}}
+
+\vspace{1cm}
+{\Large\bfseries How LLMCompiler answers a question}
+
+\vspace{10pt}
+\begin{center}
+\begin{tikzpicture}[node distance=0.9cm]
+\node[stage] (p) {Planner\\[-2pt]\gray{LLM}};
+\node[stage, right=of p] (s) {Search\\[-2pt]\gray{Wikipedia}};
+\node[stage, right=of s] (m) {Math\\[-2pt]\gray{LLM + calculator}};
+\node[stage, right=of m] (j) {Join\\[-2pt]\gray{LLM}};
+\draw[arr] (p) -- (s); \draw[arr] (s) -- (m); \draw[arr] (m) -- (j);
+\node[note, below=0.3cm of p] {writes the steps};
+\node[note, below=0.3cm of s] {pulls page text};
+\node[note, below=0.3cm of m] {LLM writes formula, calculator runs it};
+\node[note, below=0.3cm of j] {gives the answer};
+\end{tikzpicture}
+\end{center}
+
+\newpage
+%================================================ 2
+\pagetitle{What we ran}
+
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ink, rounded corners=8pt, fill=soft, minimum width=5.2cm, minimum height=3.2cm, align=center] (a) at (0,0)
+  {{\large\bfseries Model}\\[8pt] \gray{paper:} gpt-4-1106-preview \no\\[2pt] \gray{retired, so are gpt-4, gpt-4-turbo}\\[6pt] \textbf{ours: gpt-4o} \yes};
+\node[draw=ink, rounded corners=8pt, fill=soft, minimum width=5.2cm, minimum height=3.2cm, align=center] (b) at (6.6,0)
+  {{\large\bfseries Python}\\[8pt] 3.13 \no\\[2pt] \gray{old numpy will not install}\\[6pt] \textbf{3.12} \yes};
+\node[draw=ink, rounded corners=8pt, fill=soft, minimum width=5.2cm, minimum height=3.2cm, align=center] at (0,-3.8)
+  {{\large\bfseries Their code}\\[8pt] same repo, same commit\\[2pt] \texttt{a00c9d3}\\[6pt] same 113 questions \yes};
+\node[draw=ink, rounded corners=8pt, fill=soft, minimum width=5.2cm, minimum height=3.2cm, align=center] at (6.6,-3.8)
+  {{\large\bfseries Same as paper}\\[8pt] prompts \yes\ \ tools \yes\\[2pt] scoring \yes\ \ questions \yes\\[6pt] model \no\ \ Wikipedia text \no};
+\end{tikzpicture}
+\end{center}
+
+\vspace{10pt}
+{\large Closest replication possible today. \textbf{Not exact}: the model is gone and Wikipedia has changed since 2023.}
+
+\vspace{1.2cm}
+\pagetitle{The benchmark}
+
+{\large 113 made up questions. Change some facts, then compare.}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ink, rounded corners=8pt, fill=soft, text width=13cm, align=left, inner sep=10pt]
+{\large ``If Mariana Trench was \textbf{20\% shallower} and the Puerto Rico Trench was \textbf{20\% deeper}, which one would be shallower?''\\[6pt]
+\normalsize\color{mid} answer: Mariana Trench};
+\end{tikzpicture}
+\end{center}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}
+\node[align=center] at (0,0) {\bignum{113}\\ questions};
+\node[align=center] at (4.2,0) {\bignum{73}\\ number answers};
+\node[align=center] at (8.4,0) {\bignum{40}\\ name answers};
+\node[align=center] at (12.6,0) {\bignum{10\%}\\ margin on numbers};
+\end{tikzpicture}
+\end{center}
+{\color{mid} Most name questions are a pick between 2. Guessing gets about half.}
+
+\newpage
+%================================================ 3
+\pagetitle{Roadblocks, in the order we hit them}
+
+\begin{center}
+\begin{tikzpicture}[y=-1.75cm]
+\foreach \i/\t/\d/\f in {
+  1/Crash before question 1/{bug in their tools.py}/FIX0,
+  2/Model not found/{gpt-4-1106-preview retired}/{use gpt-4o},
+  3/Libraries won't install/{Python 3.13 too new}/{use 3.12},
+  4/Wikipedia blocked (403)/{no User-Agent, search came back empty}/FIX1,
+  5/Run froze forever/{one tool error, join waits forever}/FIX2,
+  6/Good formulas rejected/{parser too strict}/{FIX3 (optional)}} {
+  \node[circle, fill=bad, text=white, font=\bfseries, minimum size=0.9cm] (n\i) at (0,\i) {\i};
+  \node[anchor=west, font=\large\bfseries] at (0.8,\i-0.15) {\t};
+  \node[anchor=west, color=mid] at (0.8,\i+0.3) {\d};
+  \node[draw=ok, rounded corners=4pt, fill=ok!10, font=\bfseries, minimum width=3cm] at (12.5,\i) {\f};
+  \draw[arr, draw=mid] (9.5,\i) -- (10.9,\i);
+}
+\draw[line width=1pt, draw=mid!60] (n1) -- (n2) -- (n3) -- (n4) -- (n5) -- (n6);
+\end{tikzpicture}
+\end{center}
+
+\vspace{10pt}
+{\large Every fix is marked \texttt{PATCH} in the code.}
+
+{\large None of them change their prompts, planner, tools or scoring.}
+
+\newpage
+%================================================ 4
+\pagetitle{The math problem, in one question}
+
+{\large Q1: Mariana vs Puerto Rico. gpt-4o, their exact parser.}
+
+\vspace{10pt}
+\begin{center}
+\begin{tikzpicture}[node distance=0.55cm]
+\node[goodstage] (p) {Planner \yes};
+\node[goodstage, below=of p] (s) {Search \yes};
+\node[goodstage, below=of s] (m) {Math LLM \yes};
+\node[badstage, below=of m] (x) {Parser \no};
+\node[badstage, below=of x] (j) {Join \no};
+\draw[arr] (p) -- (s); \draw[arr] (s) -- (m); \draw[arr] (m) -- (x); \draw[arr] (x) -- (j);
+
+\node[anchor=west, text width=10.5cm, right=0.6cm of p] {wrote search, math, search, math, join. \color{mid}correct plan};
+\node[anchor=west, text width=10.5cm, right=0.6cm of s] {found ``10,935 $\pm$ 6 meters'' and ``8,376 to 8,740 metres''. \color{mid}right facts};
+\node[anchor=west, text width=10.5cm, right=0.6cm of m] {``\dots the current maximum depth is given as 10,935 meters. Therefore, we need to compute:'' \color{mid}right number, right idea};
+\node[anchor=west, text width=10.5cm, right=0.6cm of x] {needs the reply to \textbf{start} with \bt. It starts with ``To find'' \then {\color{bad}\bfseries unknown format}};
+\node[anchor=west, text width=10.5cm, right=0.6cm of j] {gets ERROR, no numbers. replans, same again. answer: \textbf{blank} \then {\color{bad}\bfseries scored wrong}};
+\end{tikzpicture}
+\end{center}
+
+\vspace{14pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=bad, line width=1.2pt, rounded corners=8pt, fill=bad!6, text width=13cm, align=center, inner sep=12pt]
+{\Large Nothing in the reasoning failed.\\[4pt] \Large \textbf{A formatting rule did.}\\[8pt]
+\normalsize The paper would count this as an ``executor'' failure,\\ same bucket as reading the wrong number.};
+\end{tikzpicture}
+\end{center}
+
+\newpage
+%================================================ 5
+\pagetitle{Same 3 questions, two parsers}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=13cm, height=7cm, bar width=1.4cm, ymin=0, ymax=3.6,
+  symbolic x coords={their parser, loose parser}, xtick=data, enlarge x limits=0.45,
+  ytick={0,1,2,3}, ylabel={questions right (of 3)}, nodes near coords,
+  every node near coord/.append style={font=\Large\bfseries},
+  axis lines*=left, ymajorgrids, grid style={draw=soft}]
+\addplot[fill=ink] coordinates {(their parser,2) (loose parser,3)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}
+\node[align=center] at (0,0) {\bignum{0 / 12}\\ math calls worked\\ \color{mid}their parser};
+\node[align=center] at (7,0) {\bignum{3 / 3}\\ answers right\\ \color{mid}loose parser};
+\end{tikzpicture}
+\end{center}
+
+\vspace{6pt}
+{\color{mid} 12 calls = 6 math steps, run twice because join replanned.}
+
+\vspace{8pt}
+{\large\bfseries Loose parser, real values}
+
+\vspace{4pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ok, rounded corners=6pt, fill=ok!8, inner sep=8pt, align=center] at (-1,0)
+  {Puerto Rico\\[2pt] \Large 8,740 $\times$ 1.2 = \textbf{10,488} \yes};
+\node[draw=ok, rounded corners=6pt, fill=ok!8, inner sep=8pt, align=center] at (7.5,0)
+  {Kalahari\\[2pt] \Large 900,000 $\times$ 3.5 = \textbf{3,150,000} \yes};
+\end{tikzpicture}
+\end{center}
+{\color{mid} Some calls still fail even with the loose parser: the reply had no \bt\ block at all.}
+
+\newpage
+%================================================ 6
+\pagetitle{Right answers with nothing working}
+
+\begin{center}
+\begin{tikzpicture}[node distance=0.9cm]
+\node[stage] (m1) {Math: falcon \no};
+\node[stage, below=0.4cm of m1] (m2) {Math: cheetah \no};
+\node[stage, right=2cm of $(m1)!0.5!(m2)$] (j) {Join};
+\node[goodstage, right=of j] (a) {``peregrine falcon''\\ \yes\ scored right};
+\draw[arr] (m1) -- (j); \draw[arr] (m2) -- (j); \draw[arr] (j) -- (a);
+\node[below=0.3cm of j, color=mid, align=center] {no numbers,\\ picks 1 of 2};
+\end{tikzpicture}
+\end{center}
+
+\vspace{6pt}
+{\large Q2 and Q3, their parser: \textbf{every} math call failed. Both still scored right.}
+
+\vspace{4pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ink, line width=1.2pt, rounded corners=8pt, fill=soft, text width=13cm, align=center, inner sep=12pt]
+{\Large A right answer does \textbf{not} prove the tools worked.};
+\end{tikzpicture}
+\end{center}
+
+\vspace{1cm}
+\pagetitle{Memory instead of search}
+
+{\large Before the Wikipedia fix, search returned nothing. Same question, two runs:}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=mid, rounded corners=6pt, text width=6cm, inner sep=10pt] at (0,0)
+  {\textbf{Run A}\\[4pt] ``let's assume the commonly known depth\dots approximately \textbf{10,994} meters''\\[4pt] \color{mid}answered from memory};
+\node[draw=mid, rounded corners=6pt, text width=6cm, inner sep=10pt] at (7.2,0)
+  {\textbf{Run B}\\[4pt] ``the context does not provide this information, \textbf{I cannot calculate}''\\[4pt] \color{mid}refused};
+\end{tikzpicture}
+\end{center}
+
+{\large Same model, same empty input, different behavior.}
+
+{\large Even with search working, the falcon page had \textbf{no speed in it}. The model still said 389 km/h.}
+
+\newpage
+%================================================ 7
+\pagetitle{What this does to the 64\%}
+
+\begin{center}
+\begin{tikzpicture}
+\node[badstage, minimum width=5cm, minimum height=1.6cm, font=\Large\bfseries] (e) at (0,0) {64\% ``executor''};
+\foreach \i/\t/\x in {1/{Search returned\\nothing}/-6.3, 2/{Math LLM read\\the wrong number}/-2.1, 3/{Math LLM used\\memory}/2.1, 4/{Formula right,\\parser threw it out}/6.3} {
+  \node[stage, minimum width=3.6cm, minimum height=1.6cm, font=\normalsize] (c\i) at (\x,-3.2) {\t};
+  \draw[arr] (e.south) -- (c\i.north);
+}
+\end{tikzpicture}
+\end{center}
+
+\vspace{10pt}
+{\large Four different causes. One bucket. And the score can't see any of them, because join can guess.}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}
+\node[draw=ink, line width=1.2pt, rounded corners=8pt, fill=soft, text width=13cm, align=center, inner sep=12pt]
+{\Large The 8 / 64 / 28 split is a hint, not a measurement.\\[4pt] \normalsize Now we can show why, with logs.};
+\end{tikzpicture}
+\end{center}
+
+\vspace{1.2cm}
+\pagetitle{Why ``simple math'' fails}
+
+\begin{center}
+\begin{tikzpicture}[node distance=1.2cm]
+\node[stage, minimum width=4.5cm] (t) {Wikipedia text};
+\node[badstage, right=of t, minimum width=4.5cm] (l) {LLM picks a number\\ + writes formula};
+\node[goodstage, right=of l, minimum width=3cm] (c) {Calculator};
+\draw[arr] (t) -- (l); \draw[arr] (l) -- (c);
+\node[below=0.3cm of l, color=bad, align=center] {breaks here};
+\node[below=0.3cm of c, color=ok, align=center] {never wrong};
+\end{tikzpicture}
+\end{center}
+{\large Right function, wrong input \then wrong answer. Right everything, wrong format \then no answer.}
+
+\newpage
+%================================================ 8 results
+\pagetitle{Full run: all 113 questions}
+
+{\large gpt-4o. Same code, same questions. Only the parser changes.}
+
+\vspace{6pt}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[ybar, width=13cm, height=7cm, bar width=1.8cm, ymin=0, ymax=100,
+  symbolic x coords={paper, loose parser, their parser}, xtick=data, enlarge x limits=0.3,
+  ylabel={accuracy (\%)}, nodes near coords, nodes near coords style={font=\Large\bfseries},
+  axis lines*=left, ymajorgrids, grid style={draw=soft}]
+\addplot[fill=ink] coordinates {(paper,89.38) (loose parser,85.8) (their parser,74.3)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+{\large Their exact parser: \textbf{13 fewer right} (11.5 points). Nothing else changed.}
+
+\vspace{10pt}
+{\large\bfseries Loose parser: 465 math calls}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, width=14cm, height=2.8cm, bar width=0.9cm,
+  xmin=0, xmax=465, ytick=\empty, axis lines=none, nodes near coords,
+  every node near coord/.append style={font=\bfseries\large, color=white},
+  point meta=explicit symbolic]
+\addplot[fill=ok] coordinates {(409,0) [409 finished]};
+\addplot[fill=bad] coordinates {(56,0) [56]};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+{\color{mid} 12\% never finished, all ``unknown format''. 30 of 113 questions hit at least one.}
+
+\vspace{10pt}
+{\large\bfseries Loose parser: 16 wrong answers}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[xbar stacked, width=14cm, height=2.8cm, bar width=0.9cm,
+  xmin=0, xmax=16, ytick=\empty, axis lines=none, nodes near coords,
+  every node near coord/.append style={font=\bfseries, color=white},
+  point meta=explicit symbolic]
+\addplot[fill=ink] coordinates {(9,0) [9 wrong number]};
+\addplot[fill=bad] coordinates {(4,0) [4 wrong name]};
+\addplot[fill=mid] coordinates {(2,0) [2 refused]};
+\addplot[fill=mid!50] coordinates {(1,0) [1]};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+{\color{mid} last one = blank answer (Q112)}
+
+\newpage
+%================================================ 9
+\pagetitle{Where we are}
+
+\vspace{6pt}
+{\Large
+\begin{itemize}[label={}, leftmargin=0pt, itemsep=10pt]
+\item \yes\ \ Their code runs \color{mid}(4 fixes)
+\item \yes\ \ 3 question tests, both parsers
+\item \yes\ \ One failure traced end to end (Q1)
+\item \yes\ \ Repo up: \texttt{AviSrikumeran/parallelqa\_replication}
+\item \yes\ \ Full 113, loose parser: 85.8\%
+\item \yes\ \ Full 113, their parser: 74.3\%
+\item \textcolor{mid}{\ding{109}}\ \ Blame rules on every failure, hand check a sample
+\item \textcolor{mid}{\ding{109}}\ \ New questions: facts outside paragraph 1, 3 to 4 name choices
+\end{itemize}
+}
+
+\vspace{1.5cm}
+{\Large\bfseries Same model, one regex apart}
+
+\vspace{8pt}
+\begin{center}
+\begin{tikzpicture}
+\node[align=center] at (0,0) {\bignum{85.8\%}\\ loose parser};
+\node[align=center] at (7,0) {\bignum{74.3\%}\\ their parser};
+\end{tikzpicture}
+\end{center}
+
+\end{document}

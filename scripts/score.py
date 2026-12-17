@@ -10,10 +10,15 @@ WHAT IT COUNTS, AND WHY
   accuracy          same rule as their code: numbers within 10%, names
                     must match after lowercasing and removing punctuation.
                     This is the number to compare with the paper's 89.38%.
-  math calls        how many times the math tool was used
-  format failures   math replies their parser rejected ("unknown format")
+  math calls        how many times the math tool started
+                    (log line "Entering new LLMMathChain chain")
+  math failures     math calls that never finished (no "Finished chain").
+                    Counted this way because each failure's error text is
+                    printed TWICE in the log (once as the tool output, once
+                    inside the join prompt), so counting the error text
+                    would double count.
   empty searches    searches that returned no Wikipedia text
-  lucky correct     questions scored RIGHT even though EVERY math call failed.
+  lucky correct     questions scored RIGHT even though NO math call finished.
                     These show the score can be right without the tools working.
 
 HOW THE LOG IS SPLIT BY QUESTION
@@ -59,12 +64,13 @@ for i, qid in enumerate(ids):
     a = answers[qid]
     chunk = chunks[i] if i < len(chunks) else ""
     math_calls = chunk.count("Entering new LLMMathChain chain")
-    format_fails = chunk.count("unknown format from LLM")
+    finished = chunk.count("Finished chain")
+    math_fails = math_calls - finished
     empty_search = len(re.findall(r"Context:\n\s*\n\s*\nQuestion:", chunk))
     correct = compare_answer(a["answer"], a["label"])
-    lucky = correct and math_calls > 0 and format_fails >= math_calls
+    lucky = correct and math_calls > 0 and finished == 0
     rows.append(dict(id=qid, correct=correct, math_calls=math_calls,
-                     format_fails=format_fails, empty_search=empty_search, lucky=lucky))
+                     math_fails=math_fails, empty_search=empty_search, lucky=lucky))
 
 total = len(rows)
 right = sum(r["correct"] for r in rows)
@@ -73,9 +79,9 @@ lines = [
     f"questions: {total}",
     f"accuracy: {right}/{total} = {100 * right / max(total, 1):.1f}%   (paper: 89.38%)",
     f"math calls: {sum(r['math_calls'] for r in rows)}",
-    f"format failures: {sum(r['format_fails'] for r in rows)}",
+    f"math failures: {sum(r['math_fails'] for r in rows)}",
     f"empty searches: {sum(r['empty_search'] for r in rows)}",
-    f"lucky correct (right answer, every math call failed): {sum(r['lucky'] for r in rows)}",
+    f"lucky correct (right answer, no math call finished): {sum(r['lucky'] for r in rows)}",
     "",
     "wrong answers (id | label | answer):",
 ]

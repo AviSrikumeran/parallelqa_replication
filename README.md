@@ -43,12 +43,13 @@ git clone https://github.com/AviSrikumeran/parallelqa_replication.git
 cd parallelqa_replication
 ```
 
-**2. Set everything up** (Python 3.12 environment, their code at a fixed
-commit, libraries, our 4 fixes). Takes a few minutes. Safe to run twice.
+**2. Set everything up** (Python 3.12 environment, libraries, and a check
+that our 4 fixes are in place). Takes a few minutes. Safe to run twice.
 ```
 bash scripts/setup.sh
 ```
-It should end with `FIX0 applied` through `FIX3 applied`, then `Setup done`.
+It should end with `FIX0 already applied` through `FIX3 already applied`,
+then `Setup done`.
 
 **3. Turn on the environment and set your key** (in the terminal only, never
 in a file you commit)
@@ -97,13 +98,16 @@ python scripts/score.py strict
 
 ## Their code
 
-Their code is not copied into this repo. `scripts/setup.sh` downloads it from
-their GitHub at a fixed commit (`a00c9d3`) into a folder called `LLMCompiler`,
-then applies our marked fixes. Their repo is MIT licensed.
+Their full code is in this repo, in the `LLMCompiler/` folder. It is their
+GitHub repo at commit `a00c9d3` (MIT licensed, their LICENSE file included),
+with our 4 fixes already applied and marked `PATCH`.
+
+Every line we changed, as a diff against their original:
+`patches/changes_to_their_code.diff`
 
 Browse it directly: https://github.com/SqueezeAILab/LLMCompiler/tree/a00c9d35507507da70e8c637eee64efc8c1857ae
 
-The exact lines this replication is about:
+The exact lines this replication is about (links go to their original, unchanged code):
 
 * **The parser rule that rejects Reply B**:
   [src/chains/llm_math_chain.py, line 219](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/src/chains/llm_math_chain.py#L219)
@@ -126,12 +130,8 @@ The exact lines this replication is about:
 * **The main run script**:
   [run_llm_compiler.py](https://github.com/SqueezeAILab/LLMCompiler/blob/a00c9d35507507da70e8c637eee64efc8c1857ae/run_llm_compiler.py)
 
-After you run `scripts/setup.sh`, the same files are on your machine in
-`LLMCompiler/`, with our changes marked `PATCH`. To see exactly what we
-changed:
-```
-cd LLMCompiler && git diff
-```
+In this repo, the patched lines are a few lines lower than in the links,
+because of the added `PATCH` comments.
 
 ## What matches the paper, and what can't
 
@@ -263,8 +263,10 @@ be guessed, and audited answer keys.
 ```
 README.md                  this file
 FINDINGS.md                every finding with its evidence
+LLMCompiler/               their code at commit a00c9d3, with our fixes marked PATCH
 patches/apply_patches.py   the 4 fixes, each explained
-scripts/setup.sh           environment, their code, libraries, fixes
+patches/changes_to_their_code.diff   every line we changed in their code
+scripts/setup.sh           environment, libraries, fixes check
 scripts/run.sh             runs the benchmark: strict, loose, test, resume
 scripts/score.py           scores a run and counts where it broke
 results/                   our answers, logs and summaries for both runs

@@ -22,12 +22,13 @@ if ! conda env list | grep -q "^llmc "; then
 fi
 conda activate llmc
 
-# 2. Their code at a fixed commit
+# 2. Their code. It is already in this repo (LLMCompiler/, commit a00c9d3
+#    with our fixes applied). Only download it if the folder is missing.
 if [ ! -d LLMCompiler ]; then
   git clone https://github.com/SqueezeAILab/LLMCompiler.git
+  (cd LLMCompiler && git checkout $COMMIT)
 fi
 cd LLMCompiler
-git checkout $COMMIT
 
 # 3. Libraries
 pip install "numpy<2" bs4==0.0.2 langchain==0.2.6 langchain-community==0.2.6 \

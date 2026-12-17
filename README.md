@@ -1,87 +1,63 @@
-# Replicating LLMCompiler on ParallelQA
+<!-- ascii-magic-art banner goes here — pick one from npx ascii-magic-art -->
 
-Goal: rerun the ParallelQA benchmark from LLMCompiler (Kim et al., ICML 2024,
-arXiv 2312.04511) with the authors' own code, and check whether its score
-actually tells us that the planner and tools worked.
+# Hey, I'm Avi 👋
 
-Why: the paper says the planner causes only 8% of failures and the executor
-64%, but that split was labeled by hand with no written rules. If the benchmark
-can't separate "the tools worked" from "the answer happened to be right", that
-split can't be trusted either.
+**Math + CS @ UIUC | Building tools that make complexity disappear**
 
-## Status
+I build systems that amplify what people can do. Whether it's enterprise data pipelines, autonomous game engines, or wildfire detection models, the throughline is the same: take something hard and make it accessible.
 
-| Step | State |
-|---|---|
-| Run their code at all | done, needed 4 small fixes (see `patches/`) |
-| 3 question test, strict parser | done: 2/3 right, every math call failed |
-| 3 question test, loose parser | done: 3/3 right, math works on some calls |
-| Full 113, loose parser | running |
-| Full 113, strict parser | to do |
-| Blame rules applied to failures | to do |
-| New questions to test variety | to do |
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://linkedin.com/in/avisrikumeran)
+[![Portfolio](https://img.shields.io/badge/Portfolio-000?style=for-the-badge&logo=github&logoColor=white)](https://avisrikumeran.github.io)
+[![Email](https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:aviskumeran@gmail.com)
 
-Findings so far are in [FINDINGS.md](FINDINGS.md).
+---
 
-## What ParallelQA is
+## 🔥 Recent Highlights
 
-113 made up questions. Each one changes some real facts, then asks for a
-comparison or a number. Example: "If Mariana Trench was 20% shallower and the
-Puerto Rico Trench was 20% deeper, which one would be shallower?"
+| Project | Stack | Impact |
+|---------|-------|--------|
+| [**Granite Query**](https://granitequery.live) | Python, IBM Granite, Transformers, HuggingFace | 🔍 Fine tuned IBM Granite models for intelligent text to SQL querying; live and deployed |
+| [**Walkyn Far**](https://walkynfar.com) | Luau, Roblox Studio, Multi Agent Orchestration, DeepSeek, Claude API, SQLite | 🎮 Autonomous game development engine with multi model agent pipeline; procedural world generation; in development |
+| [**Wildfire Detection CNN**](https://github.com/avisrikumeran) | Python, PyTorch, OpenCV | 🔥 CNN for real time wildfire detection from satellite imagery; provisional patent 63/538,870 |
+| **IBM MCP Tools** | Python, MCP, REST APIs, IBM Cloud | ⚡ Built Model Context Protocol tools for enterprise metadata import at scale on IBM WatsonX clusters |
 
-LLMCompiler answers in four stages:
+## 🛠️ Tech Stack
 
-1. **Planner** (LLM) writes a plan: `search(...)`, `math(...)`, `join()`
-2. **Search** pulls the first part of a Wikipedia page
-3. **Math tool**: an LLM writes a formula from the text, then a calculator runs it
-4. **Join** (LLM) reads the results and gives the answer
+**Languages**
 
-Scoring: numbers count as right within 10%. Names must match after lowercasing
-and removing punctuation. 40 of 113 answers are names, mostly a pick between 2.
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![Java](https://img.shields.io/badge/Java-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![C/C++](https://img.shields.io/badge/C%2FC%2B%2B-00599C?style=flat-square&logo=c%2B%2B&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
+![SQL](https://img.shields.io/badge/SQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
+![R](https://img.shields.io/badge/R-276DC3?style=flat-square&logo=r&logoColor=white)
+![Luau](https://img.shields.io/badge/Luau-00A2FF?style=flat-square&logo=robloxstudio&logoColor=white)
 
-## What is the same as the paper, and what isn't
+**AI / ML**
 
-Same: their code (fixed commit), their 113 questions, their prompts, their
-math tool, their scoring.
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)
+![HuggingFace](https://img.shields.io/badge/HuggingFace-FFD21E?style=flat-square&logo=huggingface&logoColor=black)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-150458?style=flat-square&logo=pandas&logoColor=white)
 
-Different, and impossible to avoid today:
+**Tools & Platforms**
 
-* **Model.** The paper used `gpt-4-1106-preview`. OpenAI has retired it, and
-  `gpt-4` and `gpt-4-turbo` too. We use `gpt-4o`, the oldest one still live.
-* **Wikipedia.** Page text has changed since 2023.
-* **4 fixes** just to make it run. None change their method.
+![AWS](https://img.shields.io/badge/AWS-232F3E?style=flat-square&logo=amazonaws&logoColor=white)
+![IBM Cloud](https://img.shields.io/badge/IBM_Cloud-054ADA?style=flat-square&logo=ibm&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+![Git](https://img.shields.io/badge/Git-F05032?style=flat-square&logo=git&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black)
+![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white)
 
-So this is the closest replication possible today, not an exact one.
+---
 
-## How to rerun it
+## 📊 GitHub Stats
 
-Needs a Mac or Linux machine, conda, and an OpenAI key.
+![Avi's GitHub Stats](https://github-readme-stats.vercel.app/api?username=avisrikumeran&show_icons=true&theme=tokyonight&hide_border=true)
 
-```
-bash scripts/setup.sh
-conda activate llmc
-export OPENAI_API_KEY=your_key
-bash scripts/run.sh strict 3     # quick test, 3 questions
-bash scripts/run.sh strict       # all 113, their exact parser
-bash scripts/run.sh loose        # all 113, parser finds the formula anywhere
-```
+---
 
-Each run writes to `results/`:
-
-* `answers_<mode>.json`: every question, the right answer, the model's answer
-* `log_<mode>.txt`: everything every stage printed
-* `summary_<mode>.txt`: accuracy, math calls, format failures, empty searches,
-  and "lucky correct" (right answer even though every math call failed)
-
-A full run takes 20 to 40 minutes on gpt-4o.
-
-## Repo layout
-
-```
-patches/apply_patches.py   the 4 fixes, each explained
-scripts/setup.sh           environment + their code + fixes
-scripts/run.sh             runs the benchmark, strict or loose
-scripts/score.py           scores a run and counts where it broke
-results/                   outputs of each run
-notes/                     reading notes on LLMCompiler and SOTERIA
-```
+*Building things that matter.*

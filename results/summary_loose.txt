@@ -1,0 +1,25 @@
+mode: loose
+questions: 113
+accuracy: 97/113 = 85.8%   (paper: 89.38%)
+math calls: 465
+format failures: 202
+empty searches: 0
+lucky correct (right answer, every math call failed): 15
+
+wrong answers (id | label | answer):
+  19 | 7.84 | 13.827
+  21 | 32.86 | 25.07
+  28 | Empire State Building | CN Tower
+  32 | 3200 | 3707.5
+  42 | 1086 | 1450.0
+  49 | 2.67 | 3.0
+  52 | 72.73 | Insufficient data
+  53 | South Sandwich Trench | Puerto Rico Trench
+  62 | Japan | Vietnam
+  70 | 1998363.5 | 321727.025
+  72 | 353.72 | 239.77
+  83 | 488.19 | The answer cannot be determined with the given information.
+  91 | Borneo Rainforest | Congo Rainforest
+  101 | 9609286.60 | 5400000.0
+  111 | 1.361 | 3.0
+  112 | 89655000 | 

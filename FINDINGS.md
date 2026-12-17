@@ -27,7 +27,8 @@ its reply with ` ```text `.
 **D. 46 of the 84 right answers had no math call finish.** 28 of those 46 are
 number answers. Join did the arithmetic itself, because the error message
 includes the math LLM's full reply, so join still sees the number it read.
-The other 18 are name answers, where join can also just pick 1 of 2.
+The other 18 are name answers, where join can also compare the numbers in
+the error text, or guess among the 2 to 5 options.
 
 **E. So a right answer doesn't say which part worked.** It could be the math
 tool, join redoing the math from the error text, or a guess. This is exactly
@@ -89,7 +90,7 @@ rejected ("unknown format"), even though the numbers it read were right
 
 **8. Right answers with no working tools.**
 In that same test, with every math call failed, 2 of 3 answers were still
-scored correct. Join just picked a name, and these are picks between 2.
+scored correct. Join just picked a name. Both were picks between 2.
 So ParallelQA accuracy can't tell "the tools worked" apart from a guess.
 
 **9. The loose parser fixes some formatting, not all.**
@@ -108,9 +109,9 @@ to pick one, and the choice can flip a comparison.
 
 **12. The same question can pass or fail between runs.**
 Q1 failed in our 3 question strict test (blank answer) and passed in the
-full strict run. Same model, same code, temperature 0. The math reply was
-formatted differently. One run per setting is not enough to trust a single
-question's result.
+full strict run. Same model, same code, temperature 0. Both math calls
+failed both times. In the full run join answered from the error text anyway.
+One run per setting is not enough to trust a single question's result.
 
 **13. The paper's results can't be checked question by question.**
 They report only totals (89.38%, and the 8 / 64 / 28 split). No list of which
